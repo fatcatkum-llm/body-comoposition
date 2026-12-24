@@ -1,0 +1,17 @@
+Anatomy mesh attribution
+
+BodyParts3D 3.0
+- Source: The Database Center for Life Science, BodyParts3D / Anatomography
+- License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+- Used for skin, NASM CES muscles, most bones, organs, and central vessels
+- Citation: BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International
+
+Open3DModel / AnatomyTOOL (AnatomoOrg)
+- Source: Open3DModel upper-limb and lower-limb models
+- License: Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)
+- Used for peripheral nerves, femoral and brachial vessels, patellar ligament, plantar fascia, and fascia lata
+- Derivative meshes in anatomy.glb that come from Open3DModel remain under CC BY-SA 4.0
+
+The spinal cord tube and thoracolumbar fascia sheet are original study aids generated for this viewer because those meshes were not present as complete free surfaces in the source atlases.
+
+This educational viewer is not affiliated with NASM, Zygote Body, BodyParts3D, or Open3DModel.
