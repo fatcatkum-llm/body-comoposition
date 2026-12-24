@@ -24,8 +24,8 @@ export const CAMERA_PRESETS: Record<
 const REFERENCE_ASPECT = 0.9
 
 export function framingPadding(canvasWidth: number, canvasHeight: number): number {
-  if (canvasHeight < 420) return 1.34
-  if (canvasWidth < 520) return 1.24
+  if (canvasHeight < 420) return 1.38
+  if (canvasWidth < 520) return 1.28
   if (canvasWidth < 900) return 1.16
   return 1.12
 }

@@ -15,23 +15,34 @@ export function CameraRig({ preset, nonce }: CameraRigProps) {
   const { camera, size } = useThree()
   const animating = useRef(false)
   const userAdjusted = useRef(false)
+  const ignoreControlStart = useRef(false)
   const goalPos = useRef(new Vector3())
   const goalTarget = useRef(new Vector3())
   const lastFitDistance = useRef(0)
   const lastSize = useRef({ width: 0, height: 0 })
 
-  const applyFraming = (nextPreset: CameraPresetId, animate: boolean) => {
+  const syncProjection = () => {
     const perspective = camera as PerspectiveCamera
     const aspect = size.width / Math.max(size.height, 1)
     if (perspective.isPerspectiveCamera) {
       perspective.aspect = aspect
       perspective.updateProjectionMatrix()
     }
+    return { perspective, aspect }
+  }
+
+  const framedPose = (nextPreset: CameraPresetId) => {
+    const { perspective, aspect } = syncProjection()
     const padding = framingPadding(size.width, size.height)
-    const pose = framedPresetPose(nextPreset, perspective.fov ?? 38, aspect, padding)
+    return framedPresetPose(nextPreset, perspective.fov ?? 38, aspect, padding)
+  }
+
+  const applyFraming = (nextPreset: CameraPresetId, animate: boolean) => {
+    const pose = framedPose(nextPreset)
     goalPos.current.copy(pose.position)
     goalTarget.current.copy(pose.target)
     lastFitDistance.current = pose.distance
+    ignoreControlStart.current = true
     if (!animate) {
       camera.position.copy(pose.position)
       const controls = controlsRef.current
@@ -50,30 +61,22 @@ export function CameraRig({ preset, nonce }: CameraRigProps) {
   useEffect(() => {
     userAdjusted.current = false
     applyFraming(preset, true)
-    // Size is handled in the resize effect so preset changes stay independent.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [preset, nonce])
+  }, [preset, nonce, camera, size.width, size.height])
 
   useEffect(() => {
-    const perspective = camera as PerspectiveCamera
-    const aspect = size.width / Math.max(size.height, 1)
-    if (perspective.isPerspectiveCamera) {
-      perspective.aspect = aspect
-      perspective.updateProjectionMatrix()
-    }
+    syncProjection()
 
     const sizeChanged =
       lastSize.current.width !== size.width || lastSize.current.height !== size.height
     lastSize.current = { width: size.width, height: size.height }
     if (!sizeChanged || size.width < 2 || size.height < 2) return
 
-    const padding = framingPadding(size.width, size.height)
-    const pose = framedPresetPose(preset, perspective.fov ?? 38, aspect, padding)
-
+    const pose = framedPose(preset)
     if (!userAdjusted.current) {
       goalPos.current.copy(pose.position)
       goalTarget.current.copy(pose.target)
       lastFitDistance.current = pose.distance
+      ignoreControlStart.current = true
       animating.current = true
       return
     }
@@ -86,6 +89,7 @@ export function CameraRig({ preset, nonce }: CameraRigProps) {
     offset.multiplyScalar(scale)
     camera.position.copy(target).add(offset)
     lastFitDistance.current = pose.distance
+    ignoreControlStart.current = true
     controls?.update()
   }, [camera, preset, size.height, size.width])
 
@@ -104,6 +108,7 @@ export function CameraRig({ preset, nonce }: CameraRigProps) {
       controls.target.copy(goalTarget.current)
       controls.update()
       animating.current = false
+      ignoreControlStart.current = false
     }
   })
 
@@ -117,6 +122,7 @@ export function CameraRig({ preset, nonce }: CameraRigProps) {
       maxDistance={9}
       target={[0, 0.95, 0]}
       onStart={() => {
+        if (ignoreControlStart.current || animating.current) return
         animating.current = false
         userAdjusted.current = true
       }}

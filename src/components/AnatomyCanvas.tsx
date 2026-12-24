@@ -35,8 +35,6 @@ export function AnatomyCanvas() {
       onPointerMissed={() => setSelectedId(null)}
       data-testid="anatomy-canvas"
       gl={{ antialias: true }}
-      dpr={[1, 2]}
-      resize={{ scroll: false, debounce: 0 }}
     >
       <color attach="background" args={['#c5d0dc']} />
       <hemisphereLight args={['#f8fafc', '#7c8b9a', 0.62]} />
