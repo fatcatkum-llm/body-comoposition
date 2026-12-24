@@ -31,10 +31,12 @@ export function AnatomyCanvas() {
     <Canvas
       shadows
       camera={{ position: [1.55, 1.08, 2.75], fov: 38, near: 0.1, far: 40 }}
-      style={{ width: '100%', height: '100%' }}
+      style={{ width: '100%', height: '100%', touchAction: 'none' }}
       onPointerMissed={() => setSelectedId(null)}
       data-testid="anatomy-canvas"
       gl={{ antialias: true }}
+      dpr={[1, 2]}
+      resize={{ scroll: false, debounce: 0 }}
     >
       <color attach="background" args={['#c5d0dc']} />
       <hemisphereLight args={['#f8fafc', '#7c8b9a', 0.62]} />

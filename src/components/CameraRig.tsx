@@ -1,18 +1,9 @@
 import { useEffect, useRef, type ComponentRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
-import { Vector3 } from 'three'
+import { PerspectiveCamera, Vector3 } from 'three'
+import { framedPresetPose, framingPadding } from '../three/cameraFraming'
 import type { CameraPresetId } from '../types'
-
-const PRESETS: Record<CameraPresetId, { position: [number, number, number]; target: [number, number, number] }> = {
-  anterior: { position: [0, 0.98, 3.05], target: [0, 0.88, 0] },
-  posterior: { position: [0, 0.98, -3.05], target: [0, 0.88, 0] },
-  left: { position: [3.05, 0.98, 0], target: [0, 0.88, 0] },
-  right: { position: [-3.05, 0.98, 0], target: [0, 0.88, 0] },
-  upper: { position: [0.32, 1.48, 1.55], target: [0, 1.32, 0] },
-  lower: { position: [0.28, 0.52, 1.75], target: [0, 0.48, 0] },
-  reset: { position: [1.55, 1.08, 2.75], target: [0, 0.88, 0] },
-}
 
 interface CameraRigProps {
   preset: CameraPresetId
@@ -21,17 +12,82 @@ interface CameraRigProps {
 
 export function CameraRig({ preset, nonce }: CameraRigProps) {
   const controlsRef = useRef<ComponentRef<typeof OrbitControls>>(null)
-  const { camera } = useThree()
+  const { camera, size } = useThree()
   const animating = useRef(false)
-  const goalPos = useRef(new Vector3(...PRESETS.reset.position))
-  const goalTarget = useRef(new Vector3(...PRESETS.reset.target))
+  const userAdjusted = useRef(false)
+  const goalPos = useRef(new Vector3())
+  const goalTarget = useRef(new Vector3())
+  const lastFitDistance = useRef(0)
+  const lastSize = useRef({ width: 0, height: 0 })
+
+  const applyFraming = (nextPreset: CameraPresetId, animate: boolean) => {
+    const perspective = camera as PerspectiveCamera
+    const aspect = size.width / Math.max(size.height, 1)
+    if (perspective.isPerspectiveCamera) {
+      perspective.aspect = aspect
+      perspective.updateProjectionMatrix()
+    }
+    const padding = framingPadding(size.width, size.height)
+    const pose = framedPresetPose(nextPreset, perspective.fov ?? 38, aspect, padding)
+    goalPos.current.copy(pose.position)
+    goalTarget.current.copy(pose.target)
+    lastFitDistance.current = pose.distance
+    if (!animate) {
+      camera.position.copy(pose.position)
+      const controls = controlsRef.current
+      if (controls) {
+        controls.target.copy(pose.target)
+        controls.update()
+      } else {
+        camera.lookAt(pose.target)
+      }
+      animating.current = false
+      return
+    }
+    animating.current = true
+  }
 
   useEffect(() => {
-    const next = PRESETS[preset]
-    goalPos.current.set(...next.position)
-    goalTarget.current.set(...next.target)
-    animating.current = true
+    userAdjusted.current = false
+    applyFraming(preset, true)
+    // Size is handled in the resize effect so preset changes stay independent.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [preset, nonce])
+
+  useEffect(() => {
+    const perspective = camera as PerspectiveCamera
+    const aspect = size.width / Math.max(size.height, 1)
+    if (perspective.isPerspectiveCamera) {
+      perspective.aspect = aspect
+      perspective.updateProjectionMatrix()
+    }
+
+    const sizeChanged =
+      lastSize.current.width !== size.width || lastSize.current.height !== size.height
+    lastSize.current = { width: size.width, height: size.height }
+    if (!sizeChanged || size.width < 2 || size.height < 2) return
+
+    const padding = framingPadding(size.width, size.height)
+    const pose = framedPresetPose(preset, perspective.fov ?? 38, aspect, padding)
+
+    if (!userAdjusted.current) {
+      goalPos.current.copy(pose.position)
+      goalTarget.current.copy(pose.target)
+      lastFitDistance.current = pose.distance
+      animating.current = true
+      return
+    }
+
+    const controls = controlsRef.current
+    const target = controls?.target ?? goalTarget.current
+    const offset = camera.position.clone().sub(target)
+    const previousFit = lastFitDistance.current || offset.length()
+    const scale = pose.distance / Math.max(previousFit, 0.001)
+    offset.multiplyScalar(scale)
+    camera.position.copy(target).add(offset)
+    lastFitDistance.current = pose.distance
+    controls?.update()
+  }, [camera, preset, size.height, size.width])
 
   useFrame((_, delta) => {
     const controls = controlsRef.current
@@ -58,10 +114,11 @@ export function CameraRig({ preset, nonce }: CameraRigProps) {
       enableDamping
       dampingFactor={0.08}
       minDistance={0.7}
-      maxDistance={5.5}
+      maxDistance={9}
       target={[0, 0.95, 0]}
       onStart={() => {
         animating.current = false
+        userAdjusted.current = true
       }}
     />
   )

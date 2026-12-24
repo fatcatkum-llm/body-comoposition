@@ -16,7 +16,7 @@ const SYSTEMS: { id: AnatomySystem | 'all'; label: string }[] = [
   { id: 'nervous', label: 'Nerves' },
 ]
 
-export function LeftPanel() {
+export function LeftPanel({ mode = 'full' }: { mode?: 'full' | 'layers' | 'muscles' }) {
   const {
     layers,
     setLayerOpacity,
@@ -41,10 +41,14 @@ export function LeftPanel() {
   const muscles = useFilteredMuscles()
   const structures = useFilteredStructures()
 
+  const showLayers = mode !== 'muscles'
+  const showMuscles = mode !== 'layers'
+
   return (
-    <aside className="left-panel">
+    <aside className={mode === 'full' ? 'left-panel' : 'left-panel embedded'}>
+      {showLayers && (
       <section>
-        <h2>Anatomical layers</h2>
+        {mode === 'full' && <h2>Anatomical layers</h2>}
         <div className="layer-list">
           {LAYER_CONTROLS.map((layer) => (
             <label key={layer.id} className="layer-row">
@@ -73,7 +77,10 @@ export function LeftPanel() {
           Peel skin & muscles
         </button>
       </section>
+      )}
 
+      {showMuscles && (
+      <>
       <section>
         <h2>Search & filter</h2>
         <div className="catalog-tabs" data-testid="catalog-focus">
@@ -209,6 +216,8 @@ export function LeftPanel() {
           </>
         )}
       </section>
+      </>
+      )}
     </aside>
   )
 }
