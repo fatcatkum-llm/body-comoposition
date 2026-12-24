@@ -9,8 +9,17 @@ import type { LearningStatus } from '../types'
 
 const STATUSES: LearningStatus[] = ['not_started', 'in_progress', 'learned']
 
-export function JournalDrawer() {
+export function JournalDrawer({
+  overlay = false,
+  sheet = false,
+}: {
+  overlay?: boolean
+  sheet?: boolean
+}) {
   const { selectedId, setSelectedId, journal, updateMuscle, addEntry, deleteEntry } = useApp()
+  const drawerClass = ['journal-drawer', overlay ? 'overlay' : '', sheet ? 'sheet' : '']
+    .filter(Boolean)
+    .join(' ')
   const [flashcard, setFlashcard] = useState(false)
   const [revealed, setRevealed] = useState(false)
   const [entryText, setEntryText] = useState('')
@@ -29,7 +38,8 @@ export function JournalDrawer() {
 
   if (structure && !muscle) {
     return (
-      <aside className="journal-drawer" data-testid="journal-drawer">
+      <aside className={drawerClass} data-testid="journal-drawer">
+        {sheet && <div className="sheet-handle" aria-hidden="true" />}
         <div className="drawer-head">
           <div>
             <p className="eyebrow">{SYSTEM_LABEL[structure.system]}</p>
@@ -67,7 +77,7 @@ export function JournalDrawer() {
 
   if (!muscle || !record) {
     return (
-      <aside className="journal-drawer empty" data-testid="journal-drawer">
+      <aside className={`${drawerClass} empty`} data-testid="journal-drawer">
         <h2>Muscle reference & journal</h2>
         <p>
           Select a muscle on the 3D body or from the list to open its anatomical reference, National Academy
@@ -79,7 +89,8 @@ export function JournalDrawer() {
   }
 
   return (
-    <aside className="journal-drawer" data-testid="journal-drawer">
+    <aside className={drawerClass} data-testid="journal-drawer">
+      {sheet && <div className="sheet-handle" aria-hidden="true" />}
       <div className="drawer-head">
         <div>
           <p className="eyebrow">{muscle.region}</p>

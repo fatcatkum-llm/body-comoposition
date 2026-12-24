@@ -31,7 +31,7 @@ export function AnatomyCanvas() {
     <Canvas
       shadows
       camera={{ position: [1.55, 1.08, 2.75], fov: 38, near: 0.1, far: 40 }}
-      style={{ width: '100%', height: '100%' }}
+      style={{ width: '100%', height: '100%', touchAction: 'none' }}
       onPointerMissed={() => setSelectedId(null)}
       data-testid="anatomy-canvas"
       gl={{ antialias: true }}

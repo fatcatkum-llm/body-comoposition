@@ -11,6 +11,14 @@
   --learned: #059669;
   --progress: #d97706;
   --idle: #7b8794;
+  --app-vh: 100dvh;
+  --viewport-w: 100vw;
+  --viewport-h: 100dvh;
+  --viewport-aspect: 1.6;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
   font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
   color: var(--ink);
   background: var(--bg);
@@ -26,7 +34,10 @@ body,
 #root {
   margin: 0;
   min-height: 100%;
+  min-height: 100dvh;
   height: 100%;
+  height: var(--app-vh, 100dvh);
+  overflow: hidden;
 }
 
 button,
@@ -41,9 +52,12 @@ button {
 }
 
 .app-shell {
-  height: 100%;
+  height: var(--app-vh, 100dvh);
+  max-height: var(--app-vh, 100dvh);
   display: grid;
   grid-template-rows: auto 1fr;
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  overflow: hidden;
 }
 
 .header {
@@ -60,6 +74,7 @@ button {
   display: flex;
   gap: 12px;
   align-items: center;
+  min-width: 0;
 }
 
 .brand-mark {
@@ -72,6 +87,7 @@ button {
   place-items: center;
   font-weight: 700;
   letter-spacing: 0.04em;
+  flex: 0 0 auto;
 }
 
 .brand h1 {
@@ -135,7 +151,9 @@ button {
 .flashcard-bar button,
 .entry-compose button,
 .hud button,
-.icon-btn {
+.icon-btn,
+.phone-dock button,
+.views-grid button {
   border: 1px solid var(--line);
   background: white;
   border-radius: 10px;
@@ -154,7 +172,8 @@ button {
 .progress-drawer h2,
 .left-panel h2,
 .journal-drawer h2,
-.journal-drawer h3 {
+.journal-drawer h3,
+.phone-sheet h2 {
   margin: 0 0 8px;
   font-size: 0.95rem;
 }
@@ -206,6 +225,7 @@ button {
   display: grid;
   grid-template-columns: 300px 1fr 360px;
   min-height: 0;
+  position: relative;
 }
 
 .left-panel,
@@ -219,6 +239,13 @@ button {
 .journal-drawer {
   border-right: 0;
   border-left: 1px solid var(--line);
+}
+
+.left-panel.embedded {
+  border: 0;
+  padding: 0;
+  overflow: visible;
+  background: transparent;
 }
 
 .left-panel section + section,
@@ -367,36 +394,47 @@ button {
   display: block;
   width: 100% !important;
   height: 100% !important;
+  touch-action: none;
+}
+
+.hud-stack {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.hud-stack .hud {
+  pointer-events: auto;
 }
 
 .hud {
-  position: absolute;
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   z-index: 2;
 }
 
-.hud-modes {
-  top: 12px;
-  left: 12px;
-  right: 12px;
-}
-
-.hud-syndromes {
-  top: 52px;
-  left: 12px;
+.hud-modes,
+.hud-syndromes,
+.hud-legend {
+  position: static;
 }
 
 .hud-presets {
+  position: absolute;
   left: 12px;
   bottom: 12px;
   right: 12px;
 }
 
 .hud-legend {
-  left: 12px;
-  top: 96px;
   background: rgba(255, 255, 255, 0.88);
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -407,7 +445,8 @@ button {
 }
 
 .hud button.active,
-.flashcard-bar button.active {
+.flashcard-bar button.active,
+.phone-dock button.active {
   background: #0f4c5c;
   color: white;
   border-color: #0f4c5c;
@@ -575,40 +614,210 @@ button {
   clip: rect(0 0 0 0);
 }
 
-@media (max-width: 1100px) {
-  .workspace {
-    grid-template-columns: 240px 1fr;
-  }
-
-  .journal-drawer {
-    position: absolute;
-    right: 0;
-    top: 0;
-    bottom: 0;
-    width: min(360px, 92vw);
-    box-shadow: var(--shadow);
-    z-index: 5;
-  }
-
-  .workspace {
-    position: relative;
-  }
+.phone-dock,
+.phone-sheet-layer,
+.sheet-backdrop,
+.bottom-sheet,
+.sheet-handle {
+  display: none;
 }
 
-@media (max-width: 820px) {
-  .header,
-  .progress-drawer,
-  .workspace {
-    grid-template-columns: 1fr;
-  }
+.app-shell[data-device-tier='tablet'] .workspace {
+  grid-template-columns: 240px 1fr;
+  grid-template-rows: 1fr;
+}
 
-  .left-panel {
-    max-height: 280px;
-    border-right: 0;
-    border-bottom: 1px solid var(--line);
-  }
+.app-shell[data-device-tier='tablet'] .journal-drawer.overlay {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: min(360px, 92vw);
+  box-shadow: var(--shadow);
+  z-index: 6;
+  grid-column: 2;
+  grid-row: 1;
+}
 
-  .viewport {
-    min-height: 520px;
+.app-shell[data-device-tier='phone'] .header,
+.app-shell[data-device-tier='phone'] .header.compact {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  padding: 8px 10px;
+}
+
+.app-shell[data-device-tier='phone'] .brand {
+  gap: 8px;
+}
+
+.app-shell[data-device-tier='phone'] .brand-mark {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  font-size: 0.78rem;
+}
+
+.app-shell[data-device-tier='phone'] .brand h1 {
+  font-size: 0.92rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-shell[data-device-tier='phone'] .progress-cluster {
+  gap: 6px;
+}
+
+.app-shell[data-device-tier='phone'] .progress-summary {
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: 999px;
+}
+
+.app-shell[data-device-tier='phone'] .progress-summary .progress-bar {
+  display: none;
+}
+
+.app-shell[data-device-tier='phone'] .progress-summary span {
+  float: none;
+  margin-left: 6px;
+}
+
+.app-shell[data-device-tier='phone'] .header-actions button {
+  padding: 6px 8px;
+  font-size: 0.78rem;
+}
+
+.app-shell[data-device-tier='phone'] .progress-drawer {
+  grid-template-columns: 1fr;
+}
+
+.app-shell[data-device-tier='phone'] .workspace {
+  display: block;
+  height: 100%;
+}
+
+.app-shell[data-device-tier='phone'] .viewport {
+  height: 100%;
+}
+
+.app-shell[data-device-tier='phone'] .journal-drawer.sheet {
+  grid-column: auto;
+}
+
+.app-shell[data-device-tier='phone'] .hud-stack {
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  gap: 6px;
+}
+
+.app-shell[data-device-tier='phone'] .hud-modes,
+.app-shell[data-device-tier='phone'] .hud-syndromes {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  max-width: 100%;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.app-shell[data-device-tier='phone'] .hud-modes::-webkit-scrollbar,
+.app-shell[data-device-tier='phone'] .hud-syndromes::-webkit-scrollbar {
+  display: none;
+}
+
+.app-shell[data-device-tier='phone'] .hud button {
+  flex: 0 0 auto;
+  padding: 6px 8px;
+  font-size: 0.78rem;
+}
+
+.app-shell[data-device-tier='phone'] .hud-legend {
+  max-width: min(280px, calc(100% - 8px));
+  padding: 6px 8px;
+  font-size: 0.72rem;
+}
+
+.app-shell[data-device-tier='phone'] .phone-dock {
+  display: flex;
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 10px;
+  z-index: 4;
+  gap: 8px;
+  justify-content: center;
+}
+
+.app-shell[data-device-tier='phone'] .phone-dock button {
+  border-radius: 999px;
+  padding: 8px 14px;
+  box-shadow: var(--shadow);
+  font-size: 0.82rem;
+}
+
+.app-shell[data-device-tier='phone'] .phone-sheet-layer {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+}
+
+.app-shell[data-device-tier='phone'] .sheet-backdrop {
+  display: block;
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: rgba(18, 32, 44, 0.28);
+}
+
+.app-shell[data-device-tier='phone'] .bottom-sheet,
+.app-shell[data-device-tier='phone'] .journal-drawer.sheet {
+  display: block;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-height: 58dvh;
+  overflow: auto;
+  background: var(--panel);
+  border: 0;
+  border-radius: 18px 18px 0 0;
+  box-shadow: var(--shadow);
+  padding: 10px 14px 18px;
+  z-index: 8;
+}
+
+.app-shell[data-device-tier='phone'] .sheet-handle {
+  display: block;
+  width: 42px;
+  height: 4px;
+  border-radius: 99px;
+  background: #c5d0da;
+  margin: 2px auto 10px;
+}
+
+.app-shell[data-device-tier='phone'][data-orientation='landscape'] .header.compact {
+  padding: 6px 10px;
+}
+
+.app-shell[data-device-tier='phone'][data-orientation='landscape'] .journal-drawer.sheet,
+.app-shell[data-device-tier='phone'][data-orientation='landscape'] .bottom-sheet {
+  max-height: 72dvh;
+}
+
+.app-shell[data-device-tier='phone'][data-orientation='landscape'] .hud-legend {
+  display: none;
+}
+
+.views-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+@media (max-width: 1100px) {
+  .app-shell:not([data-device-tier]) .workspace {
+    grid-template-columns: 240px 1fr;
   }
 }

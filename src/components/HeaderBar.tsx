@@ -4,7 +4,7 @@ import { REGIONS } from '../types'
 import { useApp } from '../context/AppContext'
 import { getMuscleJournal } from '../lib/storage'
 
-export function HeaderBar() {
+export function HeaderBar({ compact = false }: { compact?: boolean }) {
   const { journal, exportJournal, importJournal } = useApp()
   const [open, setOpen] = useState(false)
   const [importError, setImportError] = useState<string | null>(null)
@@ -31,17 +31,19 @@ export function HeaderBar() {
   }, [journal])
 
   return (
-    <header className="header">
+    <header className={compact ? 'header compact' : 'header'}>
       <div className="brand">
         <div className="brand-mark" aria-hidden="true">
           CES
         </div>
         <div>
           <h1>CES Anatomy Journal</h1>
-          <p>
-            Multi-system 3D anatomy with a National Academy of Sports Medicine (NASM) Corrective Exercise
-            Specialist (CES) muscle learning journal
-          </p>
+          {!compact && (
+            <p>
+              Multi-system 3D anatomy with a National Academy of Sports Medicine (NASM) Corrective Exercise
+              Specialist (CES) muscle learning journal
+            </p>
+          )}
         </div>
       </div>
 
@@ -53,7 +55,7 @@ export function HeaderBar() {
           data-testid="progress-toggle"
         >
           <strong data-testid="progress-count">
-            {stats.learned}/{MUSCLES.length} learned
+            {compact ? `${stats.learned}/${MUSCLES.length}` : `${stats.learned}/${MUSCLES.length} learned`}
           </strong>
           <span data-testid="progress-percent">{stats.percent}%</span>
           <div className="progress-bar" aria-hidden="true">
@@ -62,10 +64,10 @@ export function HeaderBar() {
         </button>
         <div className="header-actions">
           <button type="button" onClick={exportJournal} data-testid="export-json">
-            Export JSON
+            {compact ? 'Export' : 'Export JSON'}
           </button>
           <button type="button" onClick={() => fileRef.current?.click()} data-testid="import-json">
-            Import JSON
+            {compact ? 'Import' : 'Import JSON'}
           </button>
           <input
             ref={fileRef}
