@@ -16,6 +16,7 @@ import {
   fiberAxis,
   structureAppearance,
 } from '../three/anatomyMaterials'
+import { meshRenderOpacity, meshTransparency } from '../three/selectionOpacity'
 import type { JournalState, LayerSettings, SyndromeId, ViewMode } from '../types'
 
 const MODEL_URL = `${import.meta.env.BASE_URL}models/anatomy.glb`
@@ -36,10 +37,6 @@ interface HumanModelProps {
   journal: JournalState
   onHover: (id: string | null) => void
   onSelect: (id: string) => void
-}
-
-function layerOpacity(layers: LayerSettings, id: keyof LayerSettings['opacity']): number {
-  return layers.visible[id] ? layers.opacity[id] : 0
 }
 
 function prepareMeshes(root: Group): PreparedMesh[] {
@@ -69,6 +66,7 @@ function StructureMesh({
   item,
   opacity,
   selected,
+  dimmed,
   hovered,
   viewMode,
   syndrome,
@@ -79,6 +77,7 @@ function StructureMesh({
   item: PreparedMesh
   opacity: number
   selected: boolean
+  dimmed: boolean
   hovered: boolean
   viewMode: ViewMode
   syndrome: SyndromeId
@@ -88,6 +87,7 @@ function StructureMesh({
 }) {
   const structure = getStructure(item.id)
   const muscle = structure?.system === 'muscle'
+  const selectedMuscle = Boolean(selected && muscle)
 
   useLayoutEffect(() => {
     if (!structure) return
@@ -100,17 +100,34 @@ function StructureMesh({
       selected,
       hovered,
     })
+    const { transparent, depthWrite } = meshTransparency({
+      opacity,
+      selectedMuscle,
+      dimmedMuscle: dimmed,
+    })
     item.material.color.set(appearance.color)
     item.material.emissive.set(appearance.emissive)
     item.material.emissiveIntensity = appearance.emissiveIntensity
     item.material.roughness = appearance.roughness
     item.material.metalness = appearance.metalness
     item.material.opacity = opacity
-    item.material.transparent = opacity < 0.98
-    item.material.depthWrite = opacity > 0.82
+    item.material.transparent = transparent
+    item.material.depthWrite = depthWrite
     item.material.side = DoubleSide
     item.material.needsUpdate = true
-  }, [hovered, item.material, journal, muscle, opacity, selected, structure, syndrome, viewMode])
+  }, [
+    dimmed,
+    hovered,
+    item.material,
+    journal,
+    muscle,
+    opacity,
+    selected,
+    selectedMuscle,
+    structure,
+    syndrome,
+    viewMode,
+  ])
 
   if (!structure || opacity <= 0.02) return null
 
@@ -135,7 +152,8 @@ function StructureMesh({
     <mesh
       geometry={item.geometry}
       material={item.material}
-      castShadow={opacity > 0.7}
+      renderOrder={selectedMuscle ? 20 : dimmed ? 10 : 0}
+      castShadow={opacity > 0.7 && !dimmed}
       receiveShadow
       raycast={opacity < CLICK_THROUGH ? () => undefined : undefined}
       onPointerOver={handleOver}
@@ -161,19 +179,29 @@ export function HumanModel({
 }: HumanModelProps) {
   const gltf = useGLTF(MODEL_URL)
   const meshes = useMemo(() => prepareMeshes(gltf.scene.clone(true) as Group), [gltf.scene])
+  const selectedStructure = selectedId ? getStructure(selectedId) : undefined
+  const muscleSelectionActive = selectedStructure?.system === 'muscle'
 
   return (
     <group>
       {meshes.map((item) => {
         const structure = getStructure(item.id)
         if (!structure) return null
-        const opacity = layerOpacity(layers, structure.layer)
+        const selected = selectedId === item.id
+        const dimmed = Boolean(muscleSelectionActive && structure.system === 'muscle' && !selected)
+        const opacity = meshRenderOpacity({
+          layers,
+          structure,
+          selectedId,
+          muscleSelectionActive,
+        })
         return (
           <StructureMesh
             key={item.id}
             item={item}
             opacity={opacity}
-            selected={selectedId === item.id}
+            selected={selected}
+            dimmed={dimmed}
             hovered={hoveredId === item.id}
             viewMode={viewMode}
             syndrome={syndrome}

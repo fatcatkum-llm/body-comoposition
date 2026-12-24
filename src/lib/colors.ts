@@ -31,7 +31,7 @@ export function muscleColor(options: {
   }
 
   if (selected) {
-    return { color, emissive: '#38bdf8', emissiveIntensity: 0.55 }
+    return { color, emissive: '#38bdf8', emissiveIntensity: 0.72 }
   }
   if (hovered) {
     return { color, emissive: '#f8fafc', emissiveIntensity: 0.28 }
