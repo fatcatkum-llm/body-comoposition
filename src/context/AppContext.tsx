@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from 'react'
 import { ANATOMY_STRUCTURES } from '../data/anatomyCatalog'
-import { getStructure } from '../data/anatomy'
+import { getStructure, isStructureAvailable } from '../data/anatomy'
 import { MUSCLES } from '../data/muscles'
 import {
   createEmptyJournal,
@@ -20,6 +20,7 @@ import {
 } from '../lib/storage'
 import type { StructureFocusBounds, ViewportOcclusion } from '../three/cameraFraming'
 import type {
+  AnatomySex,
   AnatomySystem,
   CameraPresetId,
   CatalogFocus,
@@ -51,6 +52,8 @@ interface AppContextValue {
   inspectorCollapsed: boolean
   selectionFocus: StructureFocusBounds | null
   inspectorOcclusion: ViewportOcclusion
+  anatomySex: AnatomySex
+  setAnatomySex: (sex: AnatomySex) => void
   setSelectedId: (id: string | null) => void
   setInspectorCollapsed: (collapsed: boolean) => void
   setSelectionFocus: (bounds: StructureFocusBounds | null) => void
@@ -124,6 +127,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     bottom: 0,
     right: 0,
   })
+  const [anatomySex, setAnatomySexState] = useState<AnatomySex>('male')
 
   useEffect(() => {
     saveJournal(journal)
@@ -185,6 +189,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setInspectorOcclusionState((prev) =>
       prev.bottom === occlusion.bottom && prev.right === occlusion.right ? prev : occlusion,
     )
+  }, [])
+
+  const setAnatomySex = useCallback((sex: AnatomySex) => {
+    setAnatomySexState(sex)
+    setSelectedIdState((current) => {
+      if (!current || isStructureAvailable(current, sex)) return current
+      setInspectorCollapsedState(true)
+      setSelectionFocusState(null)
+      return null
+    })
+    setHoveredId(null)
+    setCameraNonce((value) => value + 1)
   }, [])
 
   const setSelectedId = useCallback((id: string | null) => {
@@ -303,6 +319,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       inspectorCollapsed,
       selectionFocus,
       inspectorOcclusion,
+      anatomySex,
+      setAnatomySex,
       setSelectedId,
       setInspectorCollapsed,
       setSelectionFocus,
@@ -347,6 +365,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       inspectorCollapsed,
       selectionFocus,
       inspectorOcclusion,
+      anatomySex,
+      setAnatomySex,
       setSelectedId,
       setInspectorCollapsed,
       setSelectionFocus,
@@ -396,10 +416,11 @@ export function useFilteredMuscles() {
 }
 
 export function useFilteredStructures() {
-  const { search, systemFilter } = useApp()
+  const { search, systemFilter, anatomySex } = useApp()
   return useMemo(() => {
     const query = search.trim().toLowerCase()
     return ANATOMY_STRUCTURES.map((structure) => getStructure(structure.id) ?? structure).filter((structure) => {
+      if (!isStructureAvailable(structure.id, anatomySex)) return false
       if (systemFilter !== 'all' && structure.system !== (systemFilter as AnatomySystem)) return false
       if (!query) return true
       return (
@@ -409,5 +430,5 @@ export function useFilteredStructures() {
         structure.notes.toLowerCase().includes(query)
       )
     })
-  }, [search, systemFilter])
+  }, [anatomySex, search, systemFilter])
 }

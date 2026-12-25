@@ -21,7 +21,8 @@ import {
 import { meshRenderOpacity, meshTransparency } from '../three/selectionOpacity'
 import type { JournalState, LayerSettings, SyndromeId, ViewMode } from '../types'
 
-const MODEL_URL = `${import.meta.env.BASE_URL}models/anatomy.glb`
+const MALE_MODEL_URL = `${import.meta.env.BASE_URL}models/anatomy.glb`
+const FEMALE_MODEL_URL = `${import.meta.env.BASE_URL}models/anatomy-female.glb`
 const CLICK_THROUGH = 0.38
 
 interface PreparedMesh {
@@ -179,8 +180,9 @@ export function HumanModel({
   onHover,
   onSelect,
 }: HumanModelProps) {
-  const { setSelectionFocus } = useApp()
-  const gltf = useGLTF(MODEL_URL)
+  const { anatomySex, setSelectionFocus } = useApp()
+  const modelUrl = anatomySex === 'female' ? FEMALE_MODEL_URL : MALE_MODEL_URL
+  const gltf = useGLTF(modelUrl)
   const meshes = useMemo(() => prepareMeshes(gltf.scene.clone(true) as Group), [gltf.scene])
   const selectedStructure = selectedId ? getStructure(selectedId) : undefined
   const muscleSelectionActive = selectedStructure?.system === 'muscle'
@@ -246,4 +248,4 @@ export function HumanModel({
   )
 }
 
-useGLTF.preload(MODEL_URL)
+useGLTF.preload(MALE_MODEL_URL)

@@ -65,9 +65,33 @@ button {
   border-bottom: 1px solid var(--line);
   padding: 12px 18px;
   display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 12px 20px;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 12px 16px;
   align-items: center;
+}
+
+.sex-toggle {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #f4f7f8;
+  gap: 2px;
+}
+
+.sex-toggle button {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-weight: 650;
+  min-width: 72px;
+}
+
+.sex-toggle button.active {
+  background: var(--accent);
+  color: white;
 }
 
 .brand {
@@ -658,6 +682,26 @@ button {
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 8px;
   padding: 8px 10px;
+}
+
+.app-shell[data-device-tier='phone'] .sex-toggle {
+  grid-column: 1 / -1;
+  justify-self: center;
+}
+
+.app-shell[data-device-tier='phone'] .sex-toggle button {
+  min-width: 84px;
+  padding: 6px 12px;
+  font-size: 0.82rem;
+}
+
+.app-shell[data-device-tier='tablet'] .header {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.app-shell[data-device-tier='tablet'] .sex-toggle {
+  grid-column: 1 / -1;
+  justify-self: start;
 }
 
 .app-shell[data-device-tier='phone'] .brand {

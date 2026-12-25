@@ -5,7 +5,7 @@ import { useApp } from '../context/AppContext'
 import { getMuscleJournal } from '../lib/storage'
 
 export function HeaderBar({ compact = false }: { compact?: boolean }) {
-  const { journal, exportJournal, importJournal } = useApp()
+  const { journal, exportJournal, importJournal, anatomySex, setAnatomySex } = useApp()
   const [open, setOpen] = useState(false)
   const [importError, setImportError] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
@@ -45,6 +45,27 @@ export function HeaderBar({ compact = false }: { compact?: boolean }) {
             </p>
           )}
         </div>
+      </div>
+
+      <div className="sex-toggle" role="group" aria-label="Anatomy model" data-testid="sex-toggle">
+        <button
+          type="button"
+          className={anatomySex === 'male' ? 'active' : ''}
+          aria-pressed={anatomySex === 'male'}
+          onClick={() => setAnatomySex('male')}
+          data-testid="sex-male"
+        >
+          Male
+        </button>
+        <button
+          type="button"
+          className={anatomySex === 'female' ? 'active' : ''}
+          aria-pressed={anatomySex === 'female'}
+          onClick={() => setAnatomySex('female')}
+          data-testid="sex-female"
+        >
+          Female
+        </button>
       </div>
 
       <div className="progress-cluster">

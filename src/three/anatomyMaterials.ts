@@ -20,6 +20,14 @@ const ORGAN_COLORS: Record<string, string> = {
   'organ-right-kidney': '#8f3b3b',
   'organ-small-intestine': '#d7b08a',
   'organ-large-intestine': '#c9956c',
+  'organ-uterus': '#c45c6a',
+  'organ-ovary-left': '#d4848c',
+  'organ-ovary-right': '#d4848c',
+  'organ-fallopian-tubes': '#d9a0a4',
+  'organ-vagina': '#c97880',
+  'organ-bladder': '#d7c48a',
+  'organ-breast-left': '#e0a090',
+  'organ-breast-right': '#e0a090',
 }
 
 export function fiberAxis(geometry: BufferGeometry): Vector3 {

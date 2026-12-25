@@ -1,6 +1,6 @@
 import { ANATOMY_STRUCTURES } from './anatomyCatalog'
 import { getMuscle } from './muscles'
-import type { AnatomyStructure, AnatomySystem, LayerId } from '../types'
+import type { AnatomySex, AnatomyStructure, AnatomySystem, LayerId } from '../types'
 
 export const LAYER_CONTROLS: { id: LayerId; label: string }[] = [
   { id: 'skin', label: 'Skin / Body Surface' },
@@ -24,6 +24,22 @@ export const SYSTEM_LABEL: Record<AnatomySystem, string> = {
 }
 
 const STRUCTURE_BY_ID = new Map(ANATOMY_STRUCTURES.map((structure) => [structure.id, structure]))
+
+export const FEMALE_ONLY_STRUCTURE_IDS = new Set([
+  'organ-uterus',
+  'organ-ovary-left',
+  'organ-ovary-right',
+  'organ-fallopian-tubes',
+  'organ-vagina',
+  'organ-bladder',
+  'organ-breast-left',
+  'organ-breast-right',
+])
+
+export function isStructureAvailable(id: string, sex: AnatomySex): boolean {
+  if (FEMALE_ONLY_STRUCTURE_IDS.has(id)) return sex === 'female'
+  return STRUCTURE_BY_ID.has(id)
+}
 
 export function getStructure(id: string): AnatomyStructure | undefined {
   const structure = STRUCTURE_BY_ID.get(id)

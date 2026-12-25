@@ -1,5 +1,7 @@
 Anatomy mesh attribution
 
+Male model (anatomy.glb)
+
 BodyParts3D 3.0
 - Source: The Database Center for Life Science, BodyParts3D / Anatomography
 - License: Creative Commons Attribution 4.0 International (CC BY 4.0)
@@ -14,4 +16,20 @@ Open3DModel / AnatomyTOOL (AnatomoOrg)
 
 The spinal cord tube and thoracolumbar fascia sheet are original study aids generated for this viewer because those meshes were not present as complete free surfaces in the source atlases.
 
-This educational viewer is not affiliated with NASM, Zygote Body, BodyParts3D, or Open3DModel.
+Female model (anatomy-female.glb)
+
+ClassTodo / open-anatomy-3d female.glb
+- Source: https://classtodo.com/models/anatomy/female.glb
+- License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+- Used for the female skin surface, hand bones, foot bones, and breast / mammary meshes
+- See https://classtodo.com/models/anatomy/CREDITS.md for upstream BodyParts3D, Human Reference Atlas, and MakeHuman credits
+
+Marrow Atlas female-organs
+- Source: https://marrow-atlas.netlify.app/downloads/
+- License: Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)
+- Used for female lungs, uterus, ovaries, uterine tubes, and vagina
+- Derivative organ meshes remain under CC BY-SA 4.0
+
+The 51 NASM CES muscles and shared bones, vessels, nerves, and connective tissues in the female model are fitted derivatives of the male atlas and keep those source licenses.
+
+This educational viewer is not affiliated with NASM, Zygote Body, BodyParts3D, Open3DModel, ClassTodo, or Marrow Atlas.
