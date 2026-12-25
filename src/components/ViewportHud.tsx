@@ -38,6 +38,7 @@ export function ViewportHud({
     hoveredId,
     journal,
     pointer,
+    selectedId,
   } = useApp()
   const hoveredMuscle = hoveredId ? getMuscle(hoveredId) : undefined
   const hoveredStructure = hoveredId ? getStructure(hoveredId) : undefined
@@ -76,29 +77,31 @@ export function ViewportHud({
           </div>
         )}
 
-        <div className="hud hud-legend">
-          {viewMode === 'anatomy' && (
-            <span>
-              {compact
-                ? 'Tap a structure. Fade layers to inspect deeper systems.'
-                : 'Click a muscle, bone, organ, vessel, or nerve. Fade skin and muscles to inspect deeper systems.'}
-            </span>
-          )}
-          {viewMode === 'progress' && (
-            <>
-              <span className="swatch learned" /> Learned
-              <span className="swatch progress" /> In Progress
-              <span className="swatch idle" /> Not Started
-            </>
-          )}
-          {viewMode === 'ces' && (
-            <>
-              <span className="swatch over" /> Overactive
-              <span className="swatch under" /> Underactive
-              <span className="swatch idle" /> Not listed for this pattern
-            </>
-          )}
-        </div>
+        {!(compact && selectedId) && (
+          <div className="hud hud-legend">
+            {viewMode === 'anatomy' && (
+              <span>
+                {compact
+                  ? 'Tap a structure. Fade layers to inspect deeper systems.'
+                  : 'Click a muscle, bone, organ, vessel, or nerve. Fade skin and muscles to inspect deeper systems.'}
+              </span>
+            )}
+            {viewMode === 'progress' && (
+              <>
+                <span className="swatch learned" /> Learned
+                <span className="swatch progress" /> In Progress
+                <span className="swatch idle" /> Not Started
+              </>
+            )}
+            {viewMode === 'ces' && (
+              <>
+                <span className="swatch over" /> Overactive
+                <span className="swatch under" /> Underactive
+                <span className="swatch idle" /> Not listed for this pattern
+              </>
+            )}
+          </div>
+        )}
       </div>
 
       {!hidePresets && (
