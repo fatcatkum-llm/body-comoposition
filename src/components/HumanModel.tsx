@@ -1,13 +1,15 @@
-import { useLayoutEffect, useMemo } from 'react'
+import { useEffect, useLayoutEffect, useMemo } from 'react'
 import type { ThreeEvent } from '@react-three/fiber'
 import { Outlines, useGLTF } from '@react-three/drei'
 import {
+  Box3,
   BufferGeometry,
   DoubleSide,
   type Group,
   type Mesh,
   type MeshStandardMaterial,
 } from 'three'
+import { useApp } from '../context/AppContext'
 import { getStructure } from '../data/anatomy'
 import { getMuscleJournal } from '../lib/storage'
 import {
@@ -177,10 +179,39 @@ export function HumanModel({
   onHover,
   onSelect,
 }: HumanModelProps) {
+  const { setSelectionFocus } = useApp()
   const gltf = useGLTF(MODEL_URL)
   const meshes = useMemo(() => prepareMeshes(gltf.scene.clone(true) as Group), [gltf.scene])
   const selectedStructure = selectedId ? getStructure(selectedId) : undefined
   const muscleSelectionActive = selectedStructure?.system === 'muscle'
+
+  useEffect(() => {
+    if (!selectedId) {
+      setSelectionFocus(null)
+      return
+    }
+    const box = new Box3()
+    let found = false
+    for (const item of meshes) {
+      if (item.id !== selectedId) continue
+      item.geometry.computeBoundingBox()
+      if (!item.geometry.boundingBox) continue
+      if (!found) {
+        box.copy(item.geometry.boundingBox)
+        found = true
+      } else {
+        box.union(item.geometry.boundingBox)
+      }
+    }
+    if (!found || box.isEmpty()) {
+      setSelectionFocus(null)
+      return
+    }
+    setSelectionFocus({
+      min: [box.min.x, box.min.y, box.min.z],
+      max: [box.max.x, box.max.y, box.max.z],
+    })
+  }, [meshes, selectedId, setSelectionFocus])
 
   return (
     <group>

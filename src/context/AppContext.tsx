@@ -18,6 +18,7 @@ import {
   sanitizeJournal,
   saveJournal,
 } from '../lib/storage'
+import type { StructureFocusBounds, ViewportOcclusion } from '../three/cameraFraming'
 import type {
   AnatomySystem,
   CameraPresetId,
@@ -47,7 +48,13 @@ interface AppContextValue {
   catalogFocus: CatalogFocus
   systemFilter: string
   pointer: { x: number; y: number }
+  inspectorCollapsed: boolean
+  selectionFocus: StructureFocusBounds | null
+  inspectorOcclusion: ViewportOcclusion
   setSelectedId: (id: string | null) => void
+  setInspectorCollapsed: (collapsed: boolean) => void
+  setSelectionFocus: (bounds: StructureFocusBounds | null) => void
+  setInspectorOcclusion: (occlusion: ViewportOcclusion) => void
   setHoveredId: (id: string | null) => void
   setViewMode: (mode: ViewMode) => void
   setSyndrome: (id: SyndromeId) => void
@@ -111,6 +118,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [catalogFocus, setCatalogFocus] = useState<CatalogFocus>('ces')
   const [systemFilter, setSystemFilter] = useState('all')
   const [pointer, setPointerState] = useState({ x: 0, y: 0 })
+  const [inspectorCollapsed, setInspectorCollapsedState] = useState(true)
+  const [selectionFocus, setSelectionFocusState] = useState<StructureFocusBounds | null>(null)
+  const [inspectorOcclusion, setInspectorOcclusionState] = useState<ViewportOcclusion>({
+    bottom: 0,
+    right: 0,
+  })
 
   useEffect(() => {
     saveJournal(journal)
@@ -160,9 +173,27 @@ export function AppProvider({ children }: { children: ReactNode }) {
     })
   }, [])
 
+  const setInspectorCollapsed = useCallback((collapsed: boolean) => {
+    setInspectorCollapsedState(collapsed)
+  }, [])
+
+  const setSelectionFocus = useCallback((bounds: StructureFocusBounds | null) => {
+    setSelectionFocusState(bounds)
+  }, [])
+
+  const setInspectorOcclusion = useCallback((occlusion: ViewportOcclusion) => {
+    setInspectorOcclusionState((prev) =>
+      prev.bottom === occlusion.bottom && prev.right === occlusion.right ? prev : occlusion,
+    )
+  }, [])
+
   const setSelectedId = useCallback((id: string | null) => {
     setSelectedIdState(id)
-    if (!id) return
+    if (!id) {
+      setInspectorCollapsedState(true)
+      setSelectionFocusState(null)
+      return
+    }
     const structure = getStructure(id)
     if (!structure) return
     setLayers((prev) => {
@@ -269,7 +300,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       catalogFocus,
       systemFilter,
       pointer,
+      inspectorCollapsed,
+      selectionFocus,
+      inspectorOcclusion,
       setSelectedId,
+      setInspectorCollapsed,
+      setSelectionFocus,
+      setInspectorOcclusion,
       setHoveredId,
       setViewMode,
       setSyndrome,
@@ -307,7 +344,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       catalogFocus,
       systemFilter,
       pointer,
+      inspectorCollapsed,
+      selectionFocus,
+      inspectorOcclusion,
       setSelectedId,
+      setInspectorCollapsed,
+      setSelectionFocus,
+      setInspectorOcclusion,
       setPointer,
       setLayerOpacity,
       toggleLayer,

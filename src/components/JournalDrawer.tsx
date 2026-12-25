@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { getStructure, SYSTEM_LABEL } from '../data/anatomy'
 import { getMuscle } from '../data/muscles'
 import { getSyndrome } from '../data/syndromes'
@@ -9,20 +9,81 @@ import type { LearningStatus } from '../types'
 
 const STATUSES: LearningStatus[] = ['not_started', 'in_progress', 'learned']
 
+function SheetHandle({
+  collapsible,
+  collapsed,
+  onToggle,
+}: {
+  collapsible: boolean
+  collapsed: boolean
+  onToggle: () => void
+}) {
+  const startY = useRef<number | null>(null)
+
+  const onPointerDown = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    startY.current = event.clientY
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+
+  const onPointerUp = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (startY.current == null) return
+    const delta = event.clientY - startY.current
+    startY.current = null
+    if (Math.abs(delta) < 8) {
+      onToggle()
+      return
+    }
+    if (!collapsed && delta > 28) onToggle()
+    if (collapsed && delta < -28) onToggle()
+  }
+
+  if (!collapsible) return null
+
+  return (
+    <button
+      type="button"
+      className="sheet-handle"
+      aria-label={collapsed ? 'Expand inspector' : 'Minimise inspector'}
+      data-testid="inspector-sheet-handle"
+      onPointerDown={onPointerDown}
+      onPointerUp={onPointerUp}
+    />
+  )
+}
+
 export function JournalDrawer({
   overlay = false,
   sheet = false,
+  collapsible = false,
 }: {
   overlay?: boolean
   sheet?: boolean
+  collapsible?: boolean
 }) {
-  const { selectedId, setSelectedId, journal, updateMuscle, addEntry, deleteEntry } = useApp()
-  const drawerClass = ['journal-drawer', overlay ? 'overlay' : '', sheet ? 'sheet' : '']
+  const {
+    selectedId,
+    setSelectedId,
+    journal,
+    updateMuscle,
+    addEntry,
+    deleteEntry,
+    inspectorCollapsed,
+    setInspectorCollapsed,
+  } = useApp()
+  const collapsed = Boolean(collapsible && inspectorCollapsed && selectedId)
+  const drawerClass = [
+    'journal-drawer',
+    overlay ? 'overlay' : '',
+    sheet ? 'sheet' : '',
+    collapsible ? 'collapsible' : '',
+    collapsed ? 'collapsed' : '',
+  ]
     .filter(Boolean)
     .join(' ')
   const [flashcard, setFlashcard] = useState(false)
   const [revealed, setRevealed] = useState(false)
   const [entryText, setEntryText] = useState('')
+  const headerStartY = useRef<number | null>(null)
   const muscle = selectedId ? getMuscle(selectedId) : undefined
   const structure = selectedId ? getStructure(selectedId) : undefined
   const record = muscle ? getMuscleJournal(journal, muscle.id) : null
@@ -36,19 +97,103 @@ export function JournalDrawer({
     )
   }, [muscle])
 
+  const toggleCollapsed = () => setInspectorCollapsed(!inspectorCollapsed)
+
+  const onHeaderPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!collapsible) return
+    headerStartY.current = event.clientY
+  }
+
+  const onHeaderPointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!collapsible || headerStartY.current == null) return
+    const delta = event.clientY - headerStartY.current
+    headerStartY.current = null
+    if (!collapsed && delta > 36) setInspectorCollapsed(true)
+    if (collapsed && delta < -36) setInspectorCollapsed(false)
+  }
+
+  const closeButton = (
+    <button
+      type="button"
+      className="icon-btn"
+      onClick={() => setSelectedId(null)}
+      aria-label={muscle ? 'Close journal' : 'Close inspector'}
+      data-testid="inspector-close"
+    >
+      ×
+    </button>
+  )
+
+  const collapseControls = collapsible ? (
+    <div className="inspector-sheet-actions">
+      <button
+        type="button"
+        className="inspector-toggle-btn"
+        onClick={toggleCollapsed}
+        data-testid={collapsed ? 'inspector-expand' : 'inspector-minimise'}
+      >
+        {collapsed ? 'Details' : 'Minimise'}
+      </button>
+      {closeButton}
+    </div>
+  ) : (
+    closeButton
+  )
+
+  if (collapsed && (muscle || structure)) {
+    const name = muscle?.name ?? structure?.name ?? 'Selected structure'
+    const region = muscle?.region ?? structure?.region ?? ''
+    const status = record?.status
+    return (
+      <aside
+        className={drawerClass}
+        data-testid="journal-drawer"
+        data-collapsed="true"
+      >
+        <SheetHandle collapsible={collapsible} collapsed={collapsed} onToggle={toggleCollapsed} />
+        <div
+          className="inspector-minibar"
+          data-testid="inspector-minibar"
+          onPointerDown={onHeaderPointerDown}
+          onPointerUp={onHeaderPointerUp}
+        >
+          <button
+            type="button"
+            className="inspector-minibar-main"
+            onClick={() => setInspectorCollapsed(false)}
+            data-testid="inspector-minibar-expand"
+          >
+            {status && <i className={`status-dot ${status}`} title={STATUS_LABEL[status]} />}
+            <span>
+              <strong data-testid={muscle ? 'selected-muscle-name' : 'selected-structure-name'}>{name}</strong>
+              <em>{region}</em>
+            </span>
+          </button>
+          {collapseControls}
+        </div>
+      </aside>
+    )
+  }
+
   if (structure && !muscle) {
     return (
-      <aside className={drawerClass} data-testid="journal-drawer">
-        {sheet && <div className="sheet-handle" aria-hidden="true" />}
-        <div className="drawer-head">
+      <aside className={drawerClass} data-testid="journal-drawer" data-collapsed="false">
+        <SheetHandle
+          collapsible={collapsible || sheet}
+          collapsed={false}
+          onToggle={toggleCollapsed}
+        />
+        <div
+          className="drawer-head"
+          onPointerDown={onHeaderPointerDown}
+          onPointerUp={onHeaderPointerUp}
+        >
           <div>
             <p className="eyebrow">{SYSTEM_LABEL[structure.system]}</p>
             <h2 data-testid="selected-structure-name">{structure.name}</h2>
             <p className="latin">{structure.region}</p>
           </div>
-          <button type="button" className="icon-btn" onClick={() => setSelectedId(null)} aria-label="Close inspector">
-            ×
-          </button>
+          {collapseControls}
         </div>
         <section>
           <h3>Anatomical notes</h3>
@@ -89,17 +234,19 @@ export function JournalDrawer({
   }
 
   return (
-    <aside className={drawerClass} data-testid="journal-drawer">
-      {sheet && <div className="sheet-handle" aria-hidden="true" />}
-      <div className="drawer-head">
+    <aside className={drawerClass} data-testid="journal-drawer" data-collapsed="false">
+      <SheetHandle collapsible={collapsible || sheet} collapsed={false} onToggle={toggleCollapsed} />
+      <div
+        className="drawer-head"
+        onPointerDown={onHeaderPointerDown}
+        onPointerUp={onHeaderPointerUp}
+      >
         <div>
           <p className="eyebrow">{muscle.region}</p>
           <h2 data-testid="selected-muscle-name">{muscle.name}</h2>
           <p className="latin">{muscle.latinName}</p>
         </div>
-        <button type="button" className="icon-btn" onClick={() => setSelectedId(null)} aria-label="Close journal">
-          ×
-        </button>
+        {collapseControls}
       </div>
 
       <div className="status-row" data-testid="status-toggle">

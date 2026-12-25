@@ -2,7 +2,8 @@ import { useEffect, useRef, type ComponentRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import { PerspectiveCamera, Vector3 } from 'three'
-import { framedPresetPose, framingPadding } from '../three/cameraFraming'
+import { useApp } from '../context/AppContext'
+import { framedPresetPose, framedStructurePose, framingPadding } from '../three/cameraFraming'
 import type { CameraPresetId } from '../types'
 
 interface CameraRigProps {
@@ -11,6 +12,7 @@ interface CameraRigProps {
 }
 
 export function CameraRig({ preset, nonce }: CameraRigProps) {
+  const { selectedId, selectionFocus, inspectorOcclusion } = useApp()
   const controlsRef = useRef<ComponentRef<typeof OrbitControls>>(null)
   const { camera, size } = useThree()
   const animating = useRef(false)
@@ -20,6 +22,7 @@ export function CameraRig({ preset, nonce }: CameraRigProps) {
   const goalTarget = useRef(new Vector3())
   const lastFitDistance = useRef(0)
   const lastSize = useRef({ width: 0, height: 0 })
+  const lastFocusKey = useRef('')
 
   const syncProjection = () => {
     const perspective = camera as PerspectiveCamera
@@ -37,8 +40,12 @@ export function CameraRig({ preset, nonce }: CameraRigProps) {
     return framedPresetPose(nextPreset, perspective.fov ?? 38, aspect, padding)
   }
 
-  const applyFraming = (nextPreset: CameraPresetId, animate: boolean) => {
-    const pose = framedPose(nextPreset)
+  const currentTarget = () => controlsRef.current?.target ?? goalTarget.current
+
+  const applyPose = (
+    pose: { position: Vector3; target: Vector3; distance: number },
+    animate: boolean,
+  ) => {
     goalPos.current.copy(pose.position)
     goalTarget.current.copy(pose.target)
     lastFitDistance.current = pose.distance
@@ -58,10 +65,48 @@ export function CameraRig({ preset, nonce }: CameraRigProps) {
     animating.current = true
   }
 
+  const applyFraming = (nextPreset: CameraPresetId, animate: boolean) => {
+    applyPose(framedPose(nextPreset), animate)
+  }
+
+  const applyStructureFocus = (animate: boolean) => {
+    if (!selectionFocus) return false
+    const { perspective, aspect } = syncProjection()
+    const pose = framedStructurePose({
+      bounds: selectionFocus,
+      fovDeg: perspective.fov ?? 38,
+      aspect,
+      cameraPosition: camera.position,
+      cameraTarget: currentTarget(),
+      occlusion: inspectorOcclusion,
+    })
+    applyPose(pose, animate)
+    return true
+  }
+
   useEffect(() => {
     userAdjusted.current = false
+    lastFocusKey.current = ''
     applyFraming(preset, true)
-  }, [preset, nonce, camera, size.width, size.height])
+  }, [preset, nonce, camera])
+
+  useEffect(() => {
+    if (!selectedId || !selectionFocus) {
+      lastFocusKey.current = ''
+      return
+    }
+    const focusKey = [
+      selectedId,
+      selectionFocus.min.join(','),
+      selectionFocus.max.join(','),
+      inspectorOcclusion.bottom.toFixed(3),
+      inspectorOcclusion.right.toFixed(3),
+    ].join('|')
+    if (focusKey === lastFocusKey.current) return
+    lastFocusKey.current = focusKey
+    userAdjusted.current = false
+    applyStructureFocus(true)
+  }, [selectedId, selectionFocus, inspectorOcclusion, camera, size.width, size.height])
 
   useEffect(() => {
     syncProjection()
@@ -70,6 +115,11 @@ export function CameraRig({ preset, nonce }: CameraRigProps) {
       lastSize.current.width !== size.width || lastSize.current.height !== size.height
     lastSize.current = { width: size.width, height: size.height }
     if (!sizeChanged || size.width < 2 || size.height < 2) return
+
+    if (selectedId && selectionFocus) {
+      if (!userAdjusted.current) applyStructureFocus(true)
+      return
+    }
 
     const pose = framedPose(preset)
     if (!userAdjusted.current) {
@@ -91,7 +141,7 @@ export function CameraRig({ preset, nonce }: CameraRigProps) {
     lastFitDistance.current = pose.distance
     ignoreControlStart.current = true
     controls?.update()
-  }, [camera, preset, size.height, size.width])
+  }, [camera, preset, selectedId, selectionFocus, size.height, size.width])
 
   useFrame((_, delta) => {
     const controls = controlsRef.current

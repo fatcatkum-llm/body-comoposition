@@ -36,8 +36,14 @@ export function LeftPanel({ mode = 'full' }: { mode?: 'full' | 'layers' | 'muscl
     setSystemFilter,
     selectedId,
     setSelectedId,
+    setInspectorCollapsed,
     journal,
   } = useApp()
+
+  const selectFromCatalog = (id: string) => {
+    setSelectedId(id)
+    setInspectorCollapsed(true)
+  }
   const muscles = useFilteredMuscles()
   const structures = useFilteredStructures()
 
@@ -177,7 +183,7 @@ export function LeftPanel({ mode = 'full' }: { mode?: 'full' | 'layers' | 'muscl
                     <button
                       type="button"
                       className={selectedId === muscle.id ? 'muscle-item active' : 'muscle-item'}
-                      onClick={() => setSelectedId(muscle.id)}
+                      onClick={() => selectFromCatalog(muscle.id)}
                       data-testid={`muscle-item-${muscle.id}`}
                     >
                       <span>
@@ -202,7 +208,7 @@ export function LeftPanel({ mode = 'full' }: { mode?: 'full' | 'layers' | 'muscl
                   <button
                     type="button"
                     className={selectedId === structure.id ? 'muscle-item active' : 'muscle-item'}
-                    onClick={() => setSelectedId(structure.id)}
+                    onClick={() => selectFromCatalog(structure.id)}
                     data-testid={`structure-item-${structure.id}`}
                   >
                     <span>
