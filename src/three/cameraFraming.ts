@@ -95,8 +95,7 @@ export function framedStructurePose(options: {
   )
   const center = box.getCenter(new Vector3())
   const size = box.getSize(new Vector3())
-  const radius = Math.max(size.length() * 0.5, 0.06)
-  const padding = options.padding ?? 2.15
+  const padding = options.padding ?? 1.62
   const bottom = clamp01(options.occlusion?.bottom ?? 0)
   const right = clamp01(options.occlusion?.right ?? 0)
   const visibleV = Math.max(0.28, 1 - bottom)
@@ -105,9 +104,11 @@ export function framedStructurePose(options: {
   const safeAspect = Math.max(options.aspect, 0.2)
   const vFov = (options.fovDeg * Math.PI) / 180
   const hFov = 2 * Math.atan(Math.tan(vFov / 2) * safeAspect)
-  const distForHeight = (radius * padding) / Math.tan(vFov / 2) / visibleV
-  const distForWidth = (radius * padding) / Math.tan(hFov / 2) / visibleH
-  const distance = Math.min(4.8, Math.max(0.95, Math.max(distForHeight, distForWidth)))
+  const halfHeight = Math.max(size.y * 0.5, 0.05) * padding
+  const halfWidth = Math.max(size.x, size.z, 0.08) * 0.5 * padding
+  const distForHeight = halfHeight / Math.tan(vFov / 2) / visibleV
+  const distForWidth = halfWidth / Math.tan(hFov / 2) / visibleH
+  const distance = Math.min(4.2, Math.max(1.05, Math.max(distForHeight, distForWidth)))
 
   const viewDir = options.cameraPosition.clone().sub(options.cameraTarget)
   if (viewDir.lengthSq() < 1e-6) viewDir.set(0.28, 0.08, 1)
