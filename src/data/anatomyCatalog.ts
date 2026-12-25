@@ -1472,5 +1472,69 @@ export const ANATOMY_STRUCTURES: AnatomyStructure[] = [
     "layer": "connective",
     "region": "Connective Tissue",
     "notes": "Diamond-shaped posterior fascial sheet linking the latissimus dorsi, gluteus maximus, and deep spinal muscles. Often discussed with lumbar stability in CES screening."
+  },
+  {
+    "id": "organ-uterus",
+    "name": "Uterus",
+    "system": "organs",
+    "layer": "organs",
+    "region": "Internal Organs",
+    "notes": "Female reproductive organ that houses and nourishes a developing fetus."
+  },
+  {
+    "id": "organ-ovary-left",
+    "name": "Left Ovary",
+    "system": "organs",
+    "layer": "organs",
+    "region": "Internal Organs",
+    "notes": "Female gonad that produces oocytes and reproductive hormones."
+  },
+  {
+    "id": "organ-ovary-right",
+    "name": "Right Ovary",
+    "system": "organs",
+    "layer": "organs",
+    "region": "Internal Organs",
+    "notes": "Female gonad that produces oocytes and reproductive hormones."
+  },
+  {
+    "id": "organ-fallopian-tubes",
+    "name": "Uterine Tubes",
+    "system": "organs",
+    "layer": "organs",
+    "region": "Internal Organs",
+    "notes": "Paired tubes that transport oocytes from the ovaries toward the uterus."
+  },
+  {
+    "id": "organ-vagina",
+    "name": "Vagina",
+    "system": "organs",
+    "layer": "organs",
+    "region": "Internal Organs",
+    "notes": "Muscular canal connecting the cervix with the external genitals."
+  },
+  {
+    "id": "organ-bladder",
+    "name": "Urinary Bladder",
+    "system": "organs",
+    "layer": "organs",
+    "region": "Internal Organs",
+    "notes": "Pelvic reservoir for urine, sitting anterior to the uterus."
+  },
+  {
+    "id": "organ-breast-left",
+    "name": "Left Breast / Mammary Tissue",
+    "system": "organs",
+    "layer": "organs",
+    "region": "Internal Organs",
+    "notes": "Female mammary gland and breast tissue of the left chest."
+  },
+  {
+    "id": "organ-breast-right",
+    "name": "Right Breast / Mammary Tissue",
+    "system": "organs",
+    "layer": "organs",
+    "region": "Internal Organs",
+    "notes": "Female mammary gland and breast tissue of the right chest."
   }
 ]

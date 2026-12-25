@@ -15,7 +15,7 @@ The app is inspired by Zygote Body: orbit a self-contained 3D human, fade anatom
 - Local persistence with Export JSON / Import JSON backup
 - Flashcard “Test Yourself” mode
 
-Anatomy meshes are bundled locally from BodyParts3D 3.0 (CC BY 4.0) and Open3DModel (CC BY-SA 4.0). See `public/models/ATTRIBUTION.txt`.
+A Male / Female toggle switches the 3D body. Anatomy meshes are bundled locally from BodyParts3D 3.0 (CC BY 4.0), Open3DModel (CC BY-SA 4.0), ClassTodo / open-anatomy-3d female skin, hands, feet, and breasts (CC BY 4.0), and Marrow Atlas female organs (CC BY-SA 4.0). See `CREDITS.md` and `public/models/ATTRIBUTION.txt`.
 
 This is an original educational study aid. It is not affiliated with NASM or Zygote Body, and it is not a substitute for official course materials.
 
@@ -45,4 +45,5 @@ Source OBJ archives are not stored in this repository. After placing BodyParts3D
 
 ```bash
 python3 scripts/build_anatomy_assets.py
+python3 scripts/build_female_anatomy.py
 ```

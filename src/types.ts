@@ -50,6 +50,8 @@ export type AnatomySystem =
 
 export type CatalogFocus = 'ces' | 'all'
 
+export type AnatomySex = 'male' | 'female'
+
 export interface AnatomyStructure {
   id: string
   name: string
